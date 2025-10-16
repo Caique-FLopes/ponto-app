@@ -1,0 +1,139 @@
+source 'https://cdn.cocoapods.org/'
+source "http://dev.gryfo.com.br/public_projects/ios-podspec"
+
+# Resolve react_native_pods.rb with node to allow for hoisting
+def node_require(script)
+  require Pod::Executable.execute_command('node', ['-p',
+  "require.resolve(
+    '#{script}',
+    {paths: [process.argv[1]]},
+  )", __dir__]).strip
+end
+
+node_require('react-native/scripts/react_native_pods.rb')
+node_require('react-native-permissions/scripts/setup.rb')
+
+platform :ios, min_ios_version_supported
+prepare_react_native_project!
+
+setup_permissions([
+  # 'AppTrackingTransparency',
+  # 'Bluetooth',
+  # 'Calendars',
+  # 'CalendarsWriteOnly',
+  'Camera',
+  # 'Contacts',
+  # 'FaceID',
+  'LocationAccuracy',
+  # 'LocationAlways',
+  'LocationWhenInUse',
+  'MediaLibrary',
+  # 'Microphone',
+  # 'Motion',
+  # 'Notifications',
+  # 'PhotoLibrary',
+  # 'PhotoLibraryAddOnly',
+  # 'Reminders',
+  # 'Siri',
+  # 'SpeechRecognition',
+  # 'StoreKit',
+])  
+
+target 'pontoApp' do
+  use_frameworks! :linkage => :static
+  config = use_native_modules!
+
+  pod "Gryfo", :path => '../node_modules/@gryfo/gryfo-sdk/ios'
+  pod "GryfoCocoapodsLibrary"
+
+  use_react_native!
+
+  use_react_native!(
+    :hermes_enabled => true,
+    :path => config[:reactNativePath],
+    # An absolute path to your application root.
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
+
+  # target 'NewReactSampleTests' do
+  #   inherit! :complete
+  #   # Pods for testing
+  # end
+
+  post_install do |installer|
+    # https://github.com/facebook/react-native/blob/main/packages/react-native/scripts/react_native_pods.rb#L197-L202
+    react_native_post_install(
+      installer,
+      config[:reactNativePath],
+      :mac_catalyst_enabled => false,
+      # :ccache_enabled => true
+    )
+
+    require 'fileutils'
+    marker_file = File.join(installer.sandbox.root, 'SVGKit_fix_applied')
+    unless File.exist?(marker_file)
+      svgkit_path = File.join(installer.sandbox.pod_dir('SVGKit'), 'Source')
+      Dir.glob(File.join(svgkit_path, '**', '*.{h,m}')).each do |file|
+        FileUtils.chmod("u+w", file)
+
+        text = File.read(file)
+        new_contents = text.gsub('Node.h', 'SVGKit/Node.h')
+        File.open(file, 'w') { |f| f.write(new_contents) }
+      end
+
+      FileUtils.touch(marker_file)
+      puts "Post install script completed and marker file created"
+    else
+      puts "Marker file exists, skipping post install script"
+    end
+
+    folly_marker_file = File.join(installer.sandbox.root, 'RCTFolly_fix_applied')
+    unless File.exist?(folly_marker_file)
+      unistd_path = File.join(installer.sandbox.pod_dir('RCT-Folly'), 'folly', 'portability', 'Unistd.h')
+      FileUtils.chmod("u+w", unistd_path)
+      text = File.read(unistd_path)
+      new_contents = text.gsub('using off64_t = off_t;', '')
+      new_contents = new_contents.gsub('off64_t', 'off_t')
+      File.open(unistd_path, 'w') { |f| f.write(new_contents) }
+
+      FileUtils.touch(folly_marker_file)
+      puts "Post install script completed and marker file created"
+    else
+      puts "RCTFolly marker file exists, skipping post install script"
+    end
+
+    installer.aggregate_targets.each do |aggregate_target|
+      user_project = aggregate_target.user_project
+  
+      user_project.targets.each do |target|
+        file_to_remove = user_project.files.find do |file|
+          file.path&.end_with?('PrivacyInfo.xcprivacy')
+        end
+
+        if file_to_remove
+          target.resources_build_phase.remove_file_reference(file_to_remove)
+          puts "Removed #{file_to_remove.path} from Copy Bundle Resources of target #{target.name}"
+        else
+          puts "No file named 'PrivacyInfo.xcprivacy' found in target #{target.name}"
+        end
+      end
+
+      user_project.save
+    end
+
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+        config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = 'i386'
+        config.build_settings['ENABLE_BITCODE'] = 'NO'
+        config.build_settings['BUILD_LIBRARY_FOR_DISTRIBUTION'] = 'YES'
+        # Add support for simulator
+        config.build_settings['VALID_ARCHS[sdk=iphoneos*]'] = 'arm64'
+        config.build_settings['VALID_ARCHS[sdk=iphonesimulator*]'] = 'arm64'
+        config.build_settings['ONLY_ACTIVE_ARCH'] = 'YES'
+        config.build_settings['OTHER_LDFLAGS'] = '$(inherited) -ObjC'
+      
+      end
+    end
+  end
+end

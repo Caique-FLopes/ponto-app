@@ -1,0 +1,121 @@
+import {StyleSheet} from 'react-native';
+import {
+  responsiveHeight,
+  responsiveFontSize,
+  responsiveWidth,
+} from 'react-native-responsive-dimensions';
+
+export const createStyles = (theme: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      marginTop: responsiveHeight(1),
+      paddingHorizontal: responsiveWidth(0.5),
+      justifyContent: 'center',
+    },
+    listContainerTitle: {
+      justifyContent: 'center',
+      height: responsiveHeight(5),
+      borderTopRightRadius: 8,
+      borderTopLeftRadius: 8,
+      maxHeight: responsiveHeight(5),
+      width: responsiveWidth(98),
+      backgroundColor: theme.colors.primary,
+      alignSelf: 'center',
+    },
+    listContainerBottom: {
+      justifyContent: 'center',
+      height: responsiveHeight(5),
+      borderBottomRightRadius: 8,
+      borderBottomLeftRadius: 8,
+      maxHeight: responsiveHeight(5),
+      width: responsiveWidth(98),
+      backgroundColor: theme.colors.primary,
+      alignSelf: 'center',
+    },
+    listScrollContainer: {
+      padding: responsiveHeight(1),
+      maxHeight: responsiveHeight(68),
+      width: responsiveWidth(98),
+      alignSelf: 'center',
+      backgroundColor: theme.colors.onPrimary,
+    },
+    titleList: {
+      fontSize: responsiveFontSize(1.5),
+      fontWeight: 'bold',
+      color: theme.colors.textPrimary,
+      alignSelf: 'center',
+    },
+    text: {
+      fontSize: responsiveFontSize(1.2),
+      color: theme.colors.textSecondary,
+      marginBottom: responsiveHeight(0.4),
+    },
+    textAlert: {
+      fontSize: responsiveFontSize(1.2),
+      color: theme.colors.error,
+      marginBottom: responsiveHeight(0.4),
+      alignSelf:'center',
+    },
+    input: {
+      borderWidth: 1,
+      borderRadius: 8,
+      marginBottom: responsiveHeight(1),
+      backgroundColor: theme.colors.onPrimary,
+      color: theme.colors.textSecondary,
+      overflow: 'hidden',
+      justifyContent: 'center',
+      paddingLeft: responsiveHeight(1),
+      minHeight: responsiveHeight(5),
+    },
+    inputRemove: {
+      height: responsiveHeight(5.5),
+      borderWidth: 1,
+      borderRadius: 8,
+      backgroundColor: theme.colors.onPrimary,
+      color: theme.colors.textSecondary,
+      overflow: 'hidden',
+      justifyContent: 'center',
+      paddingLeft: responsiveHeight(1),
+    },
+    groupRemove: {
+      flex: 1,
+      flexDirection: 'row',
+      justifyContent:'flex-start',
+      alignItems: 'center',
+      marginBottom: responsiveHeight(1),
+    },
+    pickerReasoning: {
+      backgroundColor: theme.colors.onPrimary,
+      color: theme.colors.textSecondary,
+    },
+    button: {
+      width: responsiveWidth(50),
+      backgroundColor: theme.colors.primary,
+      padding: 10,
+      borderRadius: 8,
+      alignItems: 'center',
+      alignSelf: 'center',
+      marginTop: responsiveHeight(1),
+      marginBottom: responsiveHeight(2),
+    },
+    buttonText: {
+      color: '#fff',
+      fontWeight: 'bold',
+      fontSize: 16,
+      alignSelf: 'center',
+    },
+    attachmentsContainer: {
+      marginBottom: 15,
+    },
+    attachmentText: {
+      fontSize: 16,
+      color: '#333',
+      marginBottom: 10,
+    },
+    attachmentItem: {
+      fontSize: 14,
+      color: '#555',
+      marginBottom: 5,
+    },
+  });

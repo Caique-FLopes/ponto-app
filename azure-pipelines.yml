@@ -1,0 +1,71 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'macos-15'
+
+variables:
+  - group: AppStoreConnect
+  - name: IS_CI
+    value: 'true'
+
+steps:
+  - script: |
+      echo "Available Xcode versions:"
+      ls /Applications | grep Xcode
+
+      echo "Selecting Xcode 16..."
+      sudo xcode-select -s /Applications/Xcode_16.0.app/Contents/Developer
+
+      echo "Current Xcode path:"
+      xcode-select -p
+
+      echo "Xcode version:"
+      xcodebuild -version
+    displayName: 'Select Xcode 16'
+
+  - task: UseRubyVersion@0
+    inputs:
+      versionSpec: '>= 2.4'
+    displayName: 'Set Ruby version'
+  
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.14'
+    displayName: 'Set Node version'
+
+  - task: DownloadSecureFile@1
+    name: download_authkey
+    inputs:
+      secureFile: AuthKey_$(APP_STORE_API_KEY_ID).p8
+
+  - script: |
+      mv $(download_authkey.secureFilePath) fastlane/AuthKey_$(APP_STORE_API_KEY_ID).p8
+    displayName: 'Get App Store Connect key'
+
+  - script: |
+      npm cache clean --force
+      rm -f package-lock.json
+
+      npm install
+    displayName: 'Install NPM dependencies'
+  
+  - task: CocoaPods@0
+    inputs:
+      workingDirectory: 'ios'
+    displayName: 'Installing Pods packages'
+
+  - script: |
+      cd ios
+      agvtool next-version -all
+    displayName: 'Updating build version'
+
+  - script: |
+      fastlane ios build
+    displayName: 'Build project'
+
+  - script: |
+      fastlane ios beta
+    displayName: 'Upload to TestFlight'
